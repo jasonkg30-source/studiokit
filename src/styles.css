@@ -1,6 +1,10 @@
 :root {
   --bg: #f5f6f8;
   --panel: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #f1f3f7;
+  --header-bg: #ffffff;
   --line: #e5e8ee;
   --line-strong: #d5dae3;
   --text: #0f172a;
@@ -114,7 +118,7 @@ textarea {
 .report-title:hover:not(:disabled),
 .report-title:focus {
   border-color: var(--line-strong);
-  background: #fff;
+  background: var(--surface);
   outline: none;
 }
 
@@ -171,7 +175,7 @@ textarea {
 }
 
 .page-tab:hover {
-  background: #f1f3f7;
+  background: var(--surface-3);
   color: var(--text);
 }
 
@@ -186,7 +190,7 @@ textarea {
   padding: 0 8px;
   border: 1px solid var(--accent);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   font-weight: 500;
@@ -241,7 +245,7 @@ textarea {
 
 .btn.ghost {
   border-color: var(--line);
-  background: #fff;
+  background: var(--surface);
 }
 
 .btn.ghost:hover {
@@ -285,7 +289,7 @@ textarea {
 }
 
 .icon-btn:hover {
-  background: #f1f3f7;
+  background: var(--surface-3);
   color: var(--text);
 }
 
@@ -415,7 +419,7 @@ body.resizing {
   gap: 6px 8px;
   padding: 6px 18px;
   border-bottom: 1px solid var(--line);
-  background: #fbfcfd;
+  background: var(--surface-2);
 }
 
 .filterbar::-webkit-scrollbar {
@@ -473,7 +477,7 @@ body.resizing {
   height: 28px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
   overflow: hidden;
   transition: border-color 0.12s, box-shadow 0.12s;
   /* Roomy, not snug: the name gets room to breathe and short names keep a usable
@@ -492,7 +496,7 @@ body.resizing {
 }
 
 .filter-name:has(.select:disabled) {
-  background: #f8fafc;
+  background: var(--surface-2);
 }
 
 /* The chip draws its own arrow; the picker underneath is invisible. */
@@ -559,7 +563,7 @@ body.resizing {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
   color: var(--muted);
   flex: 0 0 auto;
 }
@@ -675,7 +679,7 @@ body.resizing {
   right: 12px;
   bottom: 10px;
   height: 20px;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #ffffff 85%);
+  background: linear-gradient(to bottom, transparent, var(--surface) 85%);
   pointer-events: none;
 }
 
@@ -721,7 +725,7 @@ body.resizing {
 .data-table th {
   position: sticky;
   top: 0;
-  background: #fafbfc;
+  background: var(--surface-2);
   text-align: left;
   font-weight: 600;
   color: var(--muted);
@@ -735,12 +739,12 @@ body.resizing {
 
 .data-table td {
   padding: 7px 10px;
-  border-bottom: 1px solid #f1f3f7;
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 
 .data-table tr:hover td {
-  background: #fafbfc;
+  background: var(--surface-2);
 }
 /* Width-only row: it carries the widest text of every column so the browser's
    auto table layout cannot re-flow when the windowed body swaps rows. The text
@@ -845,7 +849,7 @@ body.resizing {
   padding: 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fcfcfd;
+  background: var(--surface-2);
 }
 
 .source-icon {
@@ -897,7 +901,7 @@ body.resizing {
 }
 
 .field-item:hover {
-  background: #f4f6f9;
+  background: var(--surface-3);
 }
 
 .field-item svg {
@@ -942,7 +946,7 @@ body.resizing {
   padding: 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   font-size: 11.5px;
   color: #334155;
   text-align: left;
@@ -950,7 +954,7 @@ body.resizing {
 
 .quick-btn:hover {
   border-color: var(--line-strong);
-  background: #fbfcfd;
+  background: var(--surface-2);
 }
 
 .left-footer {
@@ -998,7 +1002,7 @@ body.resizing {
   height: 18px;
   border-radius: 3px;
   display: block;
-  background-color: #eef2f7;
+  background-color: var(--surface-3);
   background-repeat: no-repeat;
   position: relative;
   overflow: hidden;
@@ -1012,7 +1016,7 @@ body.resizing {
   padding: 7px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   font-size: 11px;
   color: #334155;
 }
@@ -1101,7 +1105,7 @@ body.resizing {
   width: 100%;
   border: 1px solid var(--line-strong);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
   padding: 0 8px;
   height: 30px;
   outline: none;
@@ -1121,7 +1125,7 @@ body.resizing {
   height: 28px;
   padding: 0 6px;
   border-color: var(--line);
-  background: #fff;
+  background: var(--surface);
   font-size: 12px;
 }
 
@@ -1188,7 +1192,7 @@ body.resizing {
   padding: 0 8px;
   border-radius: 20px;
   border: 1px solid var(--line);
-  background: #fbfcfd;
+  background: var(--surface-2);
   font-size: 11px;
   color: #475569;
 }
@@ -1257,7 +1261,7 @@ body.resizing {
 .modal {
   width: 520px;
   max-width: 100%;
-  background: #fff;
+  background: var(--surface);
   border-radius: 14px;
   box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24);
   padding: 16px 18px 18px;
@@ -1286,7 +1290,7 @@ body.resizing {
 .tabs {
   display: flex;
   gap: 4px;
-  background: #f4f6f9;
+  background: var(--surface-3);
   padding: 3px;
   border-radius: 9px;
   margin-bottom: 12px;
@@ -1307,7 +1311,7 @@ body.resizing {
 }
 
 .tabs button.active {
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font-weight: 600;
   box-shadow: var(--shadow-sm);
@@ -1418,7 +1422,7 @@ body.resizing {
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .share-item.dead {
@@ -1480,7 +1484,7 @@ body.resizing {
   height: 22px;
   padding: 0 8px;
   border-radius: 20px;
-  background: #f1f5f9;
+  background: var(--surface-3);
   color: var(--muted);
   font-size: 11px;
 }
@@ -1531,7 +1535,7 @@ body.resizing {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.45;
-  background: #f8fafc;
+  background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 9px 10px;
@@ -1563,7 +1567,7 @@ body.resizing {
   padding: 9px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   text-align: left;
   font-size: 12.5px;
 }
@@ -1743,7 +1747,7 @@ body.resizing {
   }
 
   body {
-    background: #fff;
+    background: var(--surface);
   }
 }
 
@@ -1844,7 +1848,7 @@ body.resizing {
   padding: 0 8px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font-size: 12.5px;
 }
@@ -1886,7 +1890,7 @@ body.resizing {
   width: max-content;
   min-width: 170px;
   max-width: 340px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: 9px;
   box-shadow: var(--shadow-md);
@@ -2098,7 +2102,7 @@ body.resizing {
   z-index: 90;
   width: 210px;
   padding: 8px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   box-shadow: var(--shadow-md);
@@ -2170,7 +2174,7 @@ body.resizing {
   padding: 4px 9px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
   color: var(--accent);
   font-size: 11.5px;
   cursor: pointer;
@@ -2342,7 +2346,7 @@ body.chart-drag * {
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
   color: var(--muted);
   cursor: pointer;
 }
@@ -2362,7 +2366,7 @@ body.chart-drag * {
   position: sticky;
   top: 0;
   z-index: 4;
-  background: #fafbfc;
+  background: var(--surface-2);
   box-shadow: inset 0 -1px 0 var(--line);
 }
 
@@ -2437,7 +2441,7 @@ body.chart-drag * {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
 }
 
@@ -2484,7 +2488,7 @@ body.chart-drag * {
   display: grid;
   gap: 10px;
   padding: 26px 24px 22px;
-  background: #fff;
+  background: var(--surface);
   border-radius: 16px;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
   text-align: center;
@@ -2542,7 +2546,7 @@ body.chart-drag * {
   display: grid;
   gap: 12px;
   padding: 32px 28px 24px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
@@ -2598,7 +2602,7 @@ body.chart-drag * {
   padding: 0 11px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: #fff;
+  background: var(--surface);
   font-size: 14px;
   color: var(--text);
   outline: none;
@@ -2670,7 +2674,7 @@ body.chart-drag * {
   z-index: 70;
   overflow: auto;
   padding: 22px clamp(16px, 4vw, 40px) 48px;
-  background: #f8fafc;
+  background: var(--surface-2);
 }
 
 .admin-head {
@@ -2713,7 +2717,7 @@ body.chart-drag * {
 
 .admin-grid .panel {
   padding: 18px;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
 }
@@ -2811,7 +2815,7 @@ body.chart-drag * {
 }
 
 .tag.muted {
-  background: #f1f5f9;
+  background: var(--surface-3);
   color: var(--muted);
 }
 
@@ -2828,7 +2832,7 @@ body.chart-drag * {
 }
 
 .icon-btn:hover:not(:disabled) {
-  background: #f1f5f9;
+  background: var(--surface-3);
   color: var(--text);
 }
 
@@ -2859,13 +2863,13 @@ body.chart-drag * {
   opacity: 1;
   color: var(--muted);
   /* Colour only: the shorthand would wipe the custom chevron the picker draws. */
-  background-color: #f8fafc;
+  background-color: var(--surface-2);
   cursor: default;
 }
 
 .chart-tip {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
   padding: 8px 10px;
@@ -2931,7 +2935,7 @@ body.chart-drag * {
 
 .focus-set .focus-chip {
   border: none;
-  background: #fff;
+  background: var(--surface);
   padding: 2px 6px;
   font-size: 12px;
 }
@@ -2955,7 +2959,7 @@ body.chart-drag * {
 }
 
 .picked-row:hover td {
-  background: #f8fafc;
+  background: var(--surface-2);
 }
 
 .picked-row.on td {
@@ -2983,7 +2987,7 @@ body.chart-drag * {
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: #fbfcfe;
+  background: var(--surface-2);
   cursor: pointer;
 }
 
@@ -3009,7 +3013,7 @@ body.chart-drag * {
 
 .focus-clear-all {
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
   border-radius: 999px;
   font-size: 11px;
   color: var(--muted);
@@ -3042,6 +3046,117 @@ body.chart-drag * {
   padding: 7px 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   font-size: 12px;
+}
+
+/* ---------- dark theme ---------- */
+/* Toggled from the top bar (stored in localStorage as studiokit.theme). Only the tokens change:
+   every surface below already reads a --surface* token, so the light theme is untouched. */
+[data-theme="dark"] {
+  --bg: #0d1116;
+  --panel: #151a21;
+  --surface: #151a21;
+  --surface-2: #1a212a;
+  --surface-3: #212a35;
+  --header-bg: #151a21;
+  --line: #26303b;
+  --line-strong: #3a4553;
+  --text: #e7edf5;
+  --muted: #9aa8ba;
+  --faint: #6e7c8f;
+  --accent: #4f8dff;
+  --accent-soft: #17243a;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+[data-theme="dark"] body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+[data-theme="dark"] .auth-page {
+  background: radial-gradient(circle at 50% 0%, #172136 0%, #0d1116 46%, #0d1116 100%);
+}
+
+[data-theme="dark"] .notice.warn,
+[data-theme="dark"] .pill.warn,
+[data-theme="dark"] .share-pw {
+  background: rgba(180, 83, 9, 0.16);
+  border-color: rgba(251, 191, 36, 0.28);
+  color: #f2c069;
+}
+
+[data-theme="dark"] .notice.warn a,
+[data-theme="dark"] .share-pw code {
+  color: #f7d79b;
+}
+
+[data-theme="dark"] .share-pw code,
+[data-theme="dark"] .pill.warn code {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="dark"] .t-donut {
+  background-image: radial-gradient(circle at 50% 50%, var(--surface-2) 26%, #2563eb 27%, #2563eb 60%, transparent 61%);
+}
+
+[data-theme="dark"] .empty-canvas {
+  color: var(--muted);
+}
+
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.8);
+}
+
+[data-theme="dark"] {
+  scrollbar-color: #3b4755 transparent;
+}
+[data-theme="dark"] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: var(--surface-2);
+}
+[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: var(--surface-2);
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #3b4755;
+  border: 2px solid var(--surface-2);
+  border-radius: 8px;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: #4c5a6b;
+}
+[data-theme="dark"] ::-webkit-scrollbar-corner {
+  background: var(--surface-2);
+}
+
+/* Recharts paints with presentation attributes; class rules outrank them. */
+[data-theme="dark"] .recharts-cartesian-grid line {
+  stroke: #232c37;
+}
+[data-theme="dark"] .recharts-cartesian-axis-line,
+[data-theme="dark"] .recharts-cartesian-axis-tick-line {
+  stroke: #2b3542;
+}
+[data-theme="dark"] .recharts-cartesian-axis-tick-value,
+[data-theme="dark"] .recharts-label {
+  fill: #8b99ab;
+}
+[data-theme="dark"] .recharts-default-legend .recharts-legend-item-text {
+  color: var(--muted) !important;
+}
+[data-theme="dark"] .recharts-tooltip-cursor {
+  fill: rgba(255, 255, 255, 0.06);
+}
+[data-theme="dark"] .chart-tip {
+  border-color: var(--line-strong);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .btn.primary {
+  color: #fff;
 }

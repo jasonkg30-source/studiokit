@@ -20,6 +20,8 @@ import {
   LayoutTemplate,
   Lock,
   Copy,
+  Moon,
+  Sun,
 } from "lucide-react";
 import ChartRenderer from "./components/ChartRenderer";
 import DataModal from "./components/DataModal";
@@ -37,6 +39,7 @@ import { adaptToOrderSchema, dateWindow, orderTrackerSource, sampleDataSource, n
 import { applyFilters } from "./filters";
 import { matchesFocus, rowsForChartWithBase, toggleFocus, type Focus } from "./crossfilter";
 import { currentPage, emptyReport, orderReport, pageFilters, reducer, withPageFilters, type UIState } from "./store";
+import { applyTheme, storedTheme, type Theme } from "./theme";
 import type { Chart, DataSource, FieldType, Filter, Report, Row } from "./types";
 import { FilterChips } from "./components/FilterChips";
 
@@ -163,6 +166,7 @@ export default function App({ session, onSignOut, onOpenAdmin }: AppProps = {}) 
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const { report, source, selectedChartId, viewMode } = state;
   const [saved, setSaved] = useState(false);
+  const [theme, setTheme] = useState<Theme>(storedTheme);
   const [showTemplates, setShowTemplates] = useState(false);
   const [gateId, setGateId] = useState<string | null>(null);
   const [gateError, setGateError] = useState("");
@@ -783,6 +787,20 @@ export default function App({ session, onSignOut, onOpenAdmin }: AppProps = {}) 
               </button>
             </>
           )}
+          <button
+            className="btn ghost theme-toggle"
+            onClick={() => {
+              const next: Theme = theme === "dark" ? "light" : "dark";
+              setTheme(next);
+              applyTheme(next);
+            }}
+            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            aria-pressed={theme === "dark"}
+          >
+            {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+            {theme === "dark" ? "Light" : "Dark"}
+          </button>
           {/* Recipients on a share link have no account, so they can't mint new links. */}
           {(!viewMode || session) && (
             <button className="btn ghost" onClick={() => dispatch({ type: "ui", patch: { showShare: true } })}>
