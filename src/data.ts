@@ -720,9 +720,10 @@ export function formatNumber(n: number, compact = true): string {
 export function formatCardValue(n: number): string {
   if (!isFinite(n)) return "–";
   const abs = Math.abs(n);
-  if (abs >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, "") + "b";
-  if (abs >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "m";
-  if (abs >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "k";
+  // Upper-case suffixes: on a scorecard the unit is a label, not part of the word ("12.4K", not "12.4k").
+  if (abs >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, "") + "B";
+  if (abs >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+  if (abs >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
   if (Number.isInteger(n)) return n.toLocaleString("en-US");
   return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }

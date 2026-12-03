@@ -2,6 +2,10 @@
   --bg: #f5f6f8;
   --panel: #ffffff;
   --surface: #ffffff;
+  /* Data ink: every number a reader is meant to compare uses --num, while --axis is the
+     quieter tone for tick labels so charts still recede behind their titles. */
+  --num: #111827;
+  --axis: #64748b;
   --surface-2: #f8fafc;
   --surface-3: #f1f3f7;
   --header-bg: #ffffff;
@@ -697,6 +701,7 @@ body.resizing {
 }
 
 .scorecard-value {
+  color: var(--num);
   font-size: 34px;
   font-weight: 650;
   letter-spacing: -0.03em;
@@ -765,6 +770,7 @@ body.resizing {
 
 .data-table .num {
   text-align: right;
+  color: var(--num);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2904,7 +2910,7 @@ body.chart-drag * {
 }
 
 .chart-tip-value {
-  color: var(--text);
+  color: var(--num);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3069,6 +3075,8 @@ body.chart-drag * {
   --accent-soft: #17243a;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --num: #f1f6fd;
+  --axis: #93a3b6;
   color-scheme: dark;
 }
 
@@ -3135,6 +3143,17 @@ body.chart-drag * {
 }
 
 /* Recharts paints with presentation attributes; class rules outrank them. */
+.recharts-cartesian-axis-tick-value {
+  fill: var(--axis);
+}
+/* Slice separators take the panel colour instead of a hard-coded white, so a donut on a dark
+   card reads as one shape rather than a stack of gaps. */
+.recharts-pie .recharts-sector {
+  stroke: var(--surface);
+}
+.recharts-pie .recharts-sector:focus {
+  outline: none;
+}
 [data-theme="dark"] .recharts-cartesian-grid line {
   stroke: #232c37;
 }
@@ -3142,7 +3161,6 @@ body.chart-drag * {
 [data-theme="dark"] .recharts-cartesian-axis-tick-line {
   stroke: #2b3542;
 }
-[data-theme="dark"] .recharts-cartesian-axis-tick-value,
 [data-theme="dark"] .recharts-label {
   fill: #8b99ab;
 }

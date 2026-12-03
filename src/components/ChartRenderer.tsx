@@ -567,11 +567,9 @@ export default function ChartRenderer({ chart, rows, focus, onSliceClick, onPatc
       const value = aggregateValue(rows, m.field, m.agg);
       return (
         <div className="scorecard">
-          <div
-            className="scorecard-value"
-            style={{ color: colors[0] }}
-            title={value.toLocaleString("en-US")}
-          >
+          {/* Ink, not the series colour: a KPI is read as a number first, and a blue figure on a
+              dark card competes with the accent used for buttons and links. */}
+          <div className="scorecard-value" title={value.toLocaleString("en-US")}>
             {formatCardValue(value)}
           </div>
           <div className="scorecard-label">

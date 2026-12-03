@@ -1,7 +1,36 @@
 import { useReducer, type Dispatch } from "react";
 import type { Chart, ChartType, DataSource, Filter, Report, ReportPage } from "./types";
 
-export const PALETTE = ["#2563eb", "#0ea5e9", "#14b8a6", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#64748b"];
+/**
+ * Categorical palette. Hues alternate cool/warm (blue, amber, teal, violet, rose…) so the first
+ * four slices of a pie stay unmistakable side by side; the old order put sky next to blue and
+ * rose next to red, which read as one muddy band in a donut.
+ */
+export const PALETTE = ["#3b82f6", "#f59e0b", "#14b8a6", "#8b5cf6", "#f43f5e", "#06b6d4", "#84cc16", "#94a3b8"];
+
+/** Palette every board created before 2026-12 carries verbatim. Used only to migrate. */
+export const LEGACY_PALETTE = ["#2563eb", "#0ea5e9", "#14b8a6", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#64748b"];
+
+/**
+ * Boards store their palette per chart, so changing PALETTE alone would only restyle new charts.
+ * Any chart still holding the untouched legacy palette is moved to the new one; a palette the user
+ * edited by hand is left alone.
+ */
+export function upgradeReport(report: Report): Report {
+  const pages = (report.pages ?? []).map((page) => {
+    let changed = false;
+    const charts = page.charts.map((chart) => {
+      const same =
+        chart.palette?.length === LEGACY_PALETTE.length &&
+        chart.palette.every((c, i) => c.toLowerCase() === LEGACY_PALETTE[i]);
+      if (!same) return chart;
+      changed = true;
+      return { ...chart, palette: [...PALETTE] };
+    });
+    return changed ? { ...page, charts } : page;
+  });
+  return { ...report, pages };
+}
 
 export function newChart(type: ChartType, partial: Partial<Chart> = {}): Chart {
   const base: Chart = {
@@ -360,14 +389,14 @@ export function reducer(state: UIState, action: Action): UIState {
           return state;
         }
       }
-      return { ...state, report: action.report, selectedChartId: null };
+      return { ...state, report: upgradeReport(action.report), selectedChartId: null };
     }
 
     case "setSource":
       return {
         ...state,
         source: action.source,
-        report: action.report ?? { ...state.report, sourceId: action.source?.id ?? null },
+        report: upgradeReport(action.report ?? { ...state.report, sourceId: action.source?.id ?? null }),
         selectedChartId: null,
       };
     case "setTitle":
@@ -500,7 +529,7 @@ export function reducer(state: UIState, action: Action): UIState {
     case "openShared":
       return {
         ...state,
-        report: action.report,
+        report: upgradeReport(action.report),
         source: action.source,
         selectedChartId: null,
         showAddMenu: false,
