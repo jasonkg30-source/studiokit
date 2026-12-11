@@ -300,6 +300,7 @@ export const AGG_LABEL: Record<Aggregation, string> = {
   min: "MIN",
   max: "MAX",
   count_distinct: "UNIQUE",
+  value: "VALUE",
 };
 
 /**
@@ -429,6 +430,17 @@ export function adaptToOrderSchema(input: DataSource): OrderMapping {
 
 export function aggregateValue(rows: Row[], field: string, agg: Aggregation): number {
   if (agg === "count") return rows.length;
+  if (agg === "value") {
+    // A raw value has no aggregate; scorecards and chart axes still need a
+    // number, so the first non-empty value wins and text reads as 0.
+    for (const r of rows) {
+      const v = r[field];
+      if (v === null || v === undefined || String(v).trim() === "") continue;
+      const n = typeof v === "number" ? v : Number(String(v).replace(/[,$\s]/g, ""));
+      return isNaN(n) ? 0 : n;
+    }
+    return 0;
+  }
   if (agg === "count_distinct") {
     const seen = new Set<string>();
     for (const r of rows) {
@@ -469,6 +481,8 @@ export function metricLabel(m: { field: string; agg: Aggregation }): string {
       return "COUNT";
     case "count_distinct":
       return `Unique ${m.field}`;
+    case "value":
+      return m.field;
     case "sum":
       return m.field;
     case "avg":
@@ -598,6 +612,8 @@ interface MetricAcc {
   min: number;
   max: number;
   set?: Set<string>;
+  /** First non-empty raw value, used by the `value` aggregation. */
+  raw?: string | number;
 }
 
 interface Bucket {
@@ -670,6 +686,12 @@ export function buildSeries(rows: Row[], chart: Chart): ChartDatum[] {
       const acc = bucket.metrics[i];
       if (m.agg === "count") continue;
       const value = row[m.field];
+      if (m.agg === "value") {
+        if (acc.raw === undefined && value !== null && value !== undefined && String(value).trim() !== "") {
+          acc.raw = typeof value === "number" ? value : String(value).trim();
+        }
+        continue;
+      }
       if (m.agg === "count_distinct") {
         if (value !== null && value !== undefined && String(value).trim() !== "") acc.set!.add(String(value).trim());
         continue;
@@ -691,6 +713,10 @@ export function buildSeries(rows: Row[], chart: Chart): ChartDatum[] {
       let value = 0;
       if (m.agg === "count") value = bucket.count;
       else if (m.agg === "count_distinct") value = acc.set?.size ?? 0;
+      else if (m.agg === "value") {
+        datum[m.field] = acc.raw ?? "";
+        continue;
+      }
       else if (m.agg === "sum") value = acc.sum;
       else if (m.agg === "avg") value = acc.n ? acc.sum / acc.n : 0;
       else if (m.agg === "min") value = acc.n ? acc.min : 0;

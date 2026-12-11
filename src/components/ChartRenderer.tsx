@@ -89,15 +89,29 @@ function SortableTable({
   }, []);
   const dims = chart.dimensions;
 
+  /** A `value` metric keeps its raw cell text; everything else is a number. */
+  const rawText = (row: ChartDatum, col: string): string | null => {
+    if (col.startsWith("d:")) return null;
+    const field = col.slice(2);
+    const m = metrics.find((x) => x.field === field);
+    if (m?.agg !== "value") return null;
+    const v = row[field];
+    if (v === undefined || v === null) return "";
+    // Numbers read as the source amount (1,250), not the compact chart form (1.3K).
+    return typeof v === "number" ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : String(v);
+  };
+
   const valueOf = (row: ChartDatum, col: string): string | number => {
     if (col.startsWith("d:")) return String(row.key).split(" / ")[Number(col.slice(2))] ?? "";
+    const raw = rawText(row, col);
+    if (raw !== null) return raw;
     return Number(row[col.slice(2)] ?? 0);
   };
 
   const columns = useMemo(() => {
     const base = [
       ...dims.map((d, i) => ({ col: `d:${i}`, label: d, numeric: false })),
-      ...metrics.map((m) => ({ col: `m:${m.field}`, label: metricLabel(m), numeric: true })),
+      ...metrics.map((m) => ({ col: `m:${m.field}`, label: metricLabel(m), numeric: m.agg !== "value" })),
     ];
     const order = chart.columnOrder ?? [];
     if (!order.length) return base;
@@ -120,14 +134,14 @@ function SortableTable({
     col.startsWith("d:") ? (
       <>{row.dims?.[Number(col.slice(2))] ?? String(row.key).split(" / ")[Number(col.slice(2))]}</>
     ) : (
-      <>{formatNumber(Number(row[col.slice(2)] ?? 0))}</>
+      <>{rawText(row, col) ?? formatNumber(Number(row[col.slice(2)] ?? 0))}</>
     );
 
   /** The text `cell` paints, without the JSX, for width measurement. */
   const cellText = (row: ChartDatum, col: string): string =>
     col.startsWith("d:")
       ? String(row.dims?.[Number(col.slice(2))] ?? String(row.key).split(" / ")[Number(col.slice(2))] ?? "")
-      : formatNumber(Number(row[col.slice(2)] ?? 0));
+      : rawText(row, col) ?? formatNumber(Number(row[col.slice(2)] ?? 0));
 
   /**
    * The widest text in every column across *all* rows.

@@ -69,6 +69,25 @@ describe("buildSeries on large sources", () => {
     expect(valueFor("avg", "Amount", "B")).toBe(5);
   });
 
+  it("keeps the first non-empty row value for the value aggregation", () => {
+    const data: Row[] = [
+      { Customer: "A", Amount: 10, Note: "" },
+      { Customer: "A", Amount: 30, Note: "first note" },
+      { Customer: "A", Amount: 20, Note: "second note" },
+      { Customer: "B", Amount: 5, Note: null },
+    ];
+    const series = buildSeries(
+      data,
+      makeChart({ metrics: [{ field: "Amount", agg: "value" }, { field: "Note", agg: "value" }] }),
+    );
+    const a = series.find((d) => d.key === "A")!;
+    const b = series.find((d) => d.key === "B")!;
+    expect(a.Amount).toBe(10);
+    expect(a.Note).toBe("first note");
+    expect(b.Amount).toBe(5);
+    expect(b.Note).toBe("");
+  });
+
   it("returns nothing for a chart without metrics instead of scanning rows", () => {
     expect(buildSeries(rows(1000), makeChart({ metrics: [] }))).toEqual([]);
   });

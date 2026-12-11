@@ -19,7 +19,7 @@ export interface DataSource {
   origin: DataSourceOrigin;
 }
 
-export type Aggregation = "sum" | "avg" | "count" | "min" | "max" | "count_distinct";
+export type Aggregation = "sum" | "avg" | "count" | "min" | "max" | "count_distinct" | "value";
 
 export interface Metric {
   field: string;

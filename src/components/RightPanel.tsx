@@ -18,7 +18,7 @@ const TYPES: { type: ChartType; label: string }[] = [
   { type: "table", label: "Table" },
 ];
 
-const AGGS: Aggregation[] = ["sum", "avg", "count", "min", "max", "count_distinct"];
+const AGGS: Aggregation[] = ["sum", "avg", "count", "min", "max", "count_distinct", "value"];
 
 interface Props {
   chart: Chart;
