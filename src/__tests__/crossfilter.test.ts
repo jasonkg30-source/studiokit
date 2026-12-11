@@ -119,6 +119,19 @@ describe("card filter picked from a scorecard", () => {
     expect(toggleCardFocus(once, scorecard)).toHaveLength(0);
   });
 
+  it("replaces another card's pick instead of stacking the two", () => {
+    const first = toggleCardFocus([], scorecard);
+    const second = toggleCardFocus(first, { id: "card-other", filters: [{ field: "Customer", values: ["Acme"] }] });
+    expect(second).toHaveLength(1);
+    expect(second[0].label).toBe("Customer: Acme");
+  });
+
+  it("keeps ordinary field picks when a card pick replaces another", () => {
+    const prev: Focus[] = [{ field: "Customer", values: ["Acme"], from: "chart-table" }];
+    const next = toggleCardFocus(toggleCardFocus(prev, scorecard), { id: "card-other", filters: [{ field: "Region", values: ["East"] }] });
+    expect(next.map((f) => f.field)).toEqual(["Customer", "card:card-other"]);
+  });
+
   it("does nothing for a card whose filter set constrains nothing", () => {
     expect(toggleCardFocus([], { id: "empty", filters: [] })).toHaveLength(0);
   });

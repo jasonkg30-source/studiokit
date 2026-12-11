@@ -96,16 +96,20 @@ export function describeFilters(filters: Filter[] | undefined): string {
 }
 
 /**
- * Applies or clears a card's own filter set as one pick. Picking it twice is a
- * toggle, exactly like clicking the same bar value twice.
+ * Picks a card's own filter set, or clears it when the same card is picked again.
+ *
+ * Only one card pick can be live at a time. Each one is a whole filter set, so
+ * two of them would AND together and, with any overlap in their fields, empty
+ * every chart on the page. Picking a second card replaces the first instead.
  */
 export function toggleCardFocus(prev: Focus[], chart: Pick<Chart, "id" | "filters">): Focus[] {
   const key = cardFocusKey(chart.id);
-  if (prev.some((f) => f.field === key)) return prev.filter((f) => f.field !== key);
+  const withoutCards = prev.filter((f) => !f.filters);
+  if (prev.some((f) => f.field === key)) return withoutCards;
   const filters = chart.filters ?? [];
   const label = describeFilters(filters);
   if (!label) return prev;
-  return [...prev, { field: key, values: [], from: chart.id, filters, label }];
+  return [...withoutCards, { field: key, values: [], from: chart.id, filters, label }];
 }
 
 /**

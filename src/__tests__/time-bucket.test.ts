@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSeries } from "../data";
+import { buildSeries, previousYearOf, withPreviousYear } from "../data";
 import type { Chart } from "../types";
 
 const chart = (extra: Partial<Chart> = {}): Chart =>
@@ -66,5 +66,38 @@ describe("buildSeries month bucketing", () => {
       chart({ timeBucket: "month" }),
     );
     expect(out.map((d) => d.key)).toEqual(["North", "South"]);
+  });
+});
+
+describe("year-over-year comparison target", () => {
+  const span = [
+    { Date: "2024-03-04", Amt: 5 },
+    { Date: "2025-04-04", Amt: 15 },
+    { Date: "2026-04-04", Amt: 20 },
+    { Date: "2026-05-04", Amt: 25 },
+  ];
+  const prevRows = [
+    { Date: "20250504", Amt: 12 },
+    { Date: "2024-04-04", Amt: 5 },
+  ];
+
+  it("labels the comparison with the newest year minus one, not the first point's year", () => {
+    const series = buildSeries(span, chart({ timeBucket: "month" }));
+    expect(previousYearOf(series)).toBe(2025);
+  });
+
+  it("compares against the months that exist in the newest year", () => {
+    const series = buildSeries(span, chart({ timeBucket: "month" }));
+    const out = withPreviousYear(series, chart({ timeBucket: "month" }), [...span, ...prevRows]);
+    expect(out.map((d) => [d.key, d.__prev])).toEqual([
+      ["2024-03", undefined],
+      ["2025-04", undefined],
+      ["2026-04", 15],
+      ["2026-05", 12],
+    ]);
+  });
+
+  it("returns null for a series with no parseable dates", () => {
+    expect(previousYearOf([{ dims: ["Acme"], Amt: 1 } as never])).toBeNull();
   });
 });

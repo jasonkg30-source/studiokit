@@ -527,6 +527,22 @@ export function monthLabel(key: unknown): string {
 }
 
 /**
+ * The year the overlay compares against: the newest year in the series minus one.
+ *
+ * Both the comparison and the legend have to read this, or a series spanning two
+ * years labels itself with the first point's year while the overlay uses the
+ * newest one — the "Last year (2024)" that is really 2025.
+ */
+export function previousYearOf(data: ChartDatum[]): number | null {
+  const years = data
+    .map((d) => monthParts(String(d.dims?.[0] ?? d.key)))
+    .filter((p): p is { year: number; month: number } => !!p)
+    .map((p) => p.year);
+  if (!years.length) return null;
+  return Math.max(...years) - 1;
+}
+
+/**
  * Adds a `__prev` value per datum: the same metric for the same month one year
  * earlier, computed from the unfiltered rows so a "2026 only" filter still works.
  */
@@ -545,7 +561,11 @@ export function withPreviousYear(data: ChartDatum[], chart: Chart, allRows: Row[
 
   const buckets = new Map<number, Row[]>();
   for (const row of allRows) {
-    const p = monthParts(String(row[field] ?? "").trim());
+    // `monthKeyOf` reads every date shape the importer accepts (`2025-04-04`,
+    // `4/4/2025`, `20250404`); `monthParts` only reads the `2025-04` it returns,
+    // which is why comparing raw cells dropped the overlay entirely.
+    const key = monthKeyOf(row[field]);
+    const p = key ? monthParts(key) : null;
     if (!p || p.year !== year - 1 || !months.has(p.month)) continue;
     const bucket = buckets.get(p.month);
     if (bucket) bucket.push(row);
@@ -558,7 +578,9 @@ export function withPreviousYear(data: ChartDatum[], chart: Chart, allRows: Row[
 
   return data.map((datum) => {
     const p = monthParts(String(datum.dims?.[0] ?? datum.key));
-    const value = p ? prev.get(p.month) : undefined;
+    // Only the newest year is being compared; an older point would otherwise
+    // "compare" against its own year and draw a second line on top of itself.
+    const value = p && p.year === year ? prev.get(p.month) : undefined;
     return { ...datum, __prev: value };
   });
 }

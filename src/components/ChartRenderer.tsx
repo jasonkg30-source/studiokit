@@ -20,7 +20,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, ChevronsUpDown, Filter } from "lucide-react";
 import type { Chart, Row } from "../types";
-import { aggregateValue, blankKey, buildSeries, formatCardValue, formatNumber, metricLabel, monthLabel, type ChartDatum, normValue, withPreviousYear, monthParts } from "../data";
+import { aggregateValue, blankKey, buildSeries, formatCardValue, formatNumber, metricLabel, monthLabel, type ChartDatum, normValue, previousYearOf, withPreviousYear } from "../data";
 
 interface Props {
   chart: Chart;
@@ -519,10 +519,9 @@ export default function ChartRenderer({
     [chart, data, allRows],
   );
   const hasPrev = !!yoy?.some((d) => typeof d.__prev === "number");
-  const prevYear = (() => {
-    const p = monthParts(String(data[0]?.dims?.[0] ?? data[0]?.key ?? ""));
-    return p ? p.year - 1 : null;
-  })();
+  // The same year `withPreviousYear` subtracts, not the first point's year: a
+  // series spanning 2025–2026 would otherwise label a 2025 overlay as 2024.
+  const prevYear = previousYearOf(data);
   const prevName = prevYear ? `Last year (${prevYear})` : "Last year";
   const plot = hasPrev ? yoy! : data;
   const yoyTip = (props: { active?: boolean; label?: string | number; payload?: Array<{ payload?: ChartDatum }> }) => {
@@ -588,11 +587,6 @@ export default function ChartRenderer({
             {formatCardValue(value)}
           </div>
           <div className="scorecard-label">{label}</div>
-          {onCardApply && (
-            <div className="scorecard-hint">
-              {cardApplied ? "Applied to all charts · click to clear" : "Click to apply this filter to all charts"}
-            </div>
-          )}
         </>
       );
       // Only an own-mode card has a filter set worth sharing; a plain scorecard

@@ -743,16 +743,6 @@ body.resizing {
   background: color-mix(in srgb, #2563eb 6%, transparent);
 }
 
-.scorecard-hint {
-  margin-top: 8px;
-  font-size: 10.5px;
-  line-height: 1.3;
-  color: var(--faint);
-}
-
-.scorecard-action.is-applied .scorecard-hint {
-  color: #2563eb;
-}
 
 /* ---------- table ---------- */
 .table-wrap {
