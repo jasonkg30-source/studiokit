@@ -31,6 +31,10 @@ interface Props {
   /** Unfiltered rows, used for the year-over-year overlay. */
   allRows?: Row[];
   onPatch?: (patch: Partial<Chart>) => void;
+  /** Applies a card's own filter set to every other chart (own-mode scorecard). */
+  onCardApply?: () => void;
+  /** This card's filter set is currently applied to the page. */
+  cardApplied?: boolean;
 }
 
 type SortState = { col: string; dir: "asc" | "desc" } | null;
@@ -493,7 +497,16 @@ function tooltipStyle() {
   } as const;
 }
 
-export default function ChartRenderer({ chart, rows, focus, onSliceClick, onPatch, allRows }: Props) {
+export default function ChartRenderer({
+  chart,
+  rows,
+  focus,
+  onSliceClick,
+  onPatch,
+  allRows,
+  onCardApply,
+  cardApplied,
+}: Props) {
   const data = useMemo(() => buildSeries(rows, chart), [rows, chart]);
   const metrics = chart.metrics.filter((m) => m.field);
   const colors = chart.palette?.length ? chart.palette : ["#2563eb"];
@@ -565,17 +578,36 @@ export default function ChartRenderer({ chart, rows, focus, onSliceClick, onPatc
       // A scorecard is one number for the whole selection: dimensions only shape
       // other chart types, never slice the card down to its first group.
       const value = aggregateValue(rows, m.field, m.agg);
-      return (
-        <div className="scorecard">
+      const label =
+        m.agg === "count" ? "Count" : m.agg === "count_distinct" ? `Unique · ${m.field}` : `${m.agg.toUpperCase()} · ${m.field}`;
+      const body = (
+        <>
           {/* Ink, not the series colour: a KPI is read as a number first, and a blue figure on a
               dark card competes with the accent used for buttons and links. */}
           <div className="scorecard-value" title={value.toLocaleString("en-US")}>
             {formatCardValue(value)}
           </div>
-          <div className="scorecard-label">
-            {m.agg === "count" ? "Count" : m.agg === "count_distinct" ? `Unique · ${m.field}` : `${m.agg.toUpperCase()} · ${m.field}`}
-          </div>
-        </div>
+          <div className="scorecard-label">{label}</div>
+          {onCardApply && (
+            <div className="scorecard-hint">
+              {cardApplied ? "Applied to all charts · click to clear" : "Click to apply this filter to all charts"}
+            </div>
+          )}
+        </>
+      );
+      // Only an own-mode card has a filter set worth sharing; a plain scorecard
+      // stays a label so a stray click cannot narrow the whole page.
+      if (!onCardApply) return <div className="scorecard">{body}</div>;
+      return (
+        <button
+          type="button"
+          className={`scorecard scorecard-action${cardApplied ? " is-applied" : ""}`}
+          onClick={onCardApply}
+          aria-pressed={!!cardApplied}
+          title={cardApplied ? "Clear this card filter from the other charts" : "Apply this card's filter to every other chart"}
+        >
+          {body}
+        </button>
       );
     }
     case "table":

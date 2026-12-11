@@ -1,19 +1,33 @@
 import { blankKey } from "./data";
-import { applyFilters } from "./filters";
-import type { Chart, Row } from "./types";
+import { applyFilters, filterPredicate } from "./filters";
+import type { Chart, Filter, Row } from "./types";
 
 /**
  * A cross-filter picked in one chart. `from` is the id of the chart the click
  * came from: that chart keeps its own rows on screen (dimmed) so more values
  * can be picked from it, while every other chart is filtered by it.
+ *
+ * `filters` is the same pick expressed as a whole filter set — a scorecard set
+ * to `own` carries its chips instead of one field value, so clicking it applies
+ * that combination everywhere.
  */
 export interface Focus {
   field: string;
   values: string[];
   from?: string;
+  filters?: Filter[];
+  /** Readable summary of `filters`, used by the focus chip. */
+  label?: string;
 }
 
 export function matchesFocus(row: Row, focus: Focus): boolean {
+  if (focus.filters) {
+    for (const f of focus.filters) {
+      const keep = filterPredicate(f);
+      if (keep && !keep(row)) return false;
+    }
+    return true;
+  }
   const value = blankKey(row[focus.field]);
   return focus.values.some((v) => blankKey(v) === value);
 }
@@ -59,6 +73,41 @@ export function toggleFocus(
   return prev.map((f, i) => (i === index ? { field, values, from } : f));
 }
 
+/** Field key a card's own filter set uses in the focus list. */
+export function cardFocusKey(chartId: string): string {
+  return `card:${chartId}`;
+}
+
+/** A readable one-line summary of a filter set, e.g. `Region: West, East`. */
+export function describeFilters(filters: Filter[] | undefined): string {
+  const parts: string[] = [];
+  for (const f of filters ?? []) {
+    if (f.values?.length) {
+      const shown = f.values.slice(0, 2).map((v) => (v === "" ? "(blank)" : v)).join(", ");
+      parts.push(`${f.field}: ${shown}${f.values.length > 2 ? ` +${f.values.length - 2}` : ""}`);
+      continue;
+    }
+    const lo = f.min ?? "";
+    const hi = f.max ?? "";
+    if (lo || hi) parts.push(`${f.field}: ${lo || "…"} – ${hi || "…"}`);
+    else if (f.blank) parts.push(`${f.field}: (blank)`);
+  }
+  return parts.join(" · ");
+}
+
+/**
+ * Applies or clears a card's own filter set as one pick. Picking it twice is a
+ * toggle, exactly like clicking the same bar value twice.
+ */
+export function toggleCardFocus(prev: Focus[], chart: Pick<Chart, "id" | "filters">): Focus[] {
+  const key = cardFocusKey(chart.id);
+  if (prev.some((f) => f.field === key)) return prev.filter((f) => f.field !== key);
+  const filters = chart.filters ?? [];
+  const label = describeFilters(filters);
+  if (!label) return prev;
+  return [...prev, { field: key, values: [], from: chart.id, filters, label }];
+}
+
 /**
  * Rows a chart draws when it may own its filter chips.
  *
@@ -66,6 +115,10 @@ export function toggleFocus(
  * every cross-filter pick: "this month" as a card filter must not also silence
  * the drill-down the user just clicked. Charts on `inherit` are untouched, so a
  * board saved before per-card filters behaves exactly as it did.
+ *
+ * A pick that *is* another card's filter set is skipped for `own` cards: they
+ * already read `base` plus their own chips, so two card filter sets would
+ * silently overrule each other.
  */
 export function rowsForChartWithBase(
   base: Row[],
@@ -73,6 +126,7 @@ export function rowsForChartWithBase(
   focuses: Focus[],
   chart: Pick<Chart, "id" | "filterMode" | "filters">,
 ): Row[] {
-  const rows = chart.filterMode === "own" ? applyFilters(base, chart.filters ?? []) : pageRows;
-  return rowsForChart(rows, focuses, chart);
+  const own = chart.filterMode === "own";
+  const rows = own ? applyFilters(base, chart.filters ?? []) : pageRows;
+  return rowsForChart(rows, own ? focuses.filter((f) => !f.filters) : focuses, chart);
 }

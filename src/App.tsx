@@ -37,7 +37,15 @@ import RightPanel from "./components/RightPanel";
 import ShareModal from "./components/ShareModal";
 import { adaptToOrderSchema, dateWindow, orderTrackerSource, sampleDataSource, normValue} from "./data";
 import { applyFilters } from "./filters";
-import { matchesFocus, rowsForChartWithBase, toggleFocus, type Focus } from "./crossfilter";
+import {
+  cardFocusKey,
+  describeFilters,
+  matchesFocus,
+  rowsForChartWithBase,
+  toggleCardFocus,
+  toggleFocus,
+  type Focus,
+} from "./crossfilter";
 import { currentPage, emptyReport, orderReport, pageFilters, reducer, withPageFilters, type UIState } from "./store";
 import { applyTheme, storedTheme, type Theme } from "./theme";
 import type { Chart, DataSource, FieldType, Filter, Report, Row } from "./types";
@@ -239,6 +247,10 @@ export default function App({ session, onSignOut, onOpenAdmin }: AppProps = {}) 
   const pickValue = (field: string, value: string, additive?: boolean, from?: string) => {
     setFocuses((prev) => toggleFocus(prev, field, value, { additive, from }));
   };
+
+  /** Applies a scorecard's own filter set to every other chart (toggle). */
+  const applyCardFilters = (chart: Chart) => setFocuses((prev) => toggleCardFocus(prev, chart));
+  const cardFocusActive = (id: string) => focuses.some((f) => f.field === cardFocusKey(id));
 
   const focusGroup = (field: string) => focuses.find((f) => f.field === field) ?? null;
   const quotaWarned = useRef(false);
@@ -543,6 +555,35 @@ export default function App({ session, onSignOut, onOpenAdmin }: AppProps = {}) 
   useEffect(() => {
     setFocuses([]);
   }, [report.sourceId]);
+
+  // A card filter is a snapshot of one card's chips: keep it in step with the
+  // card, and drop it when the card is deleted, loses its chips or leaves the
+  // page — otherwise the page stays narrowed by something no longer on screen.
+  useEffect(() => {
+    setFocuses((prev) => {
+      let changed = false;
+      const next: Focus[] = [];
+      for (const f of prev) {
+        if (!f.filters) {
+          next.push(f);
+          continue;
+        }
+        const chart = page.charts.find((c) => c.id === f.from);
+        const label = chart ? describeFilters(chart.filters) : "";
+        if (!chart || !label) {
+          changed = true;
+          continue;
+        }
+        if (label === f.label) {
+          next.push(f);
+          continue;
+        }
+        changed = true;
+        next.push({ ...f, filters: chart.filters ?? [], label });
+      }
+      return changed ? next : prev;
+    });
+  }, [page.charts]);
 
   const rowsByChart = useMemo(() => {
     const map = new Map<string, Row[]>();
@@ -859,7 +900,23 @@ export default function App({ session, onSignOut, onOpenAdmin }: AppProps = {}) 
             />
 
             <div className="filter-spacer" />
-            {focuses.map((group) => (
+            {focuses
+              .filter((group) => group.filters)
+              .map((group) => (
+                <span className="focus-set" key={group.field}>
+                  <span className="focus-set-label">Card filter:</span>
+                  <button
+                    type="button"
+                    className="focus-chip"
+                    title="Remove this card filter"
+                    onClick={() => setFocuses((prev) => prev.filter((f) => f.field !== group.field))}
+                  >
+                    <strong>{group.label}</strong>
+                    <X size={11} />
+                  </button>
+                </span>
+              ))}
+            {focuses.filter((group) => !group.filters).map((group) => (
               <span className="focus-set" key={group.field}>
                 <span className="focus-set-label">{group.field}:</span>
                 {group.values.map((value) => (
@@ -926,6 +983,10 @@ export default function App({ session, onSignOut, onOpenAdmin }: AppProps = {}) 
                   rows={rowsByChart.get(c.id) ?? filteredRows}
                   allRows={yoyRows}
                   focus={focusGroup(c.dimensions[0] ?? "")}
+                  onCardApply={
+                    c.filterMode === "own" && (c.filters?.length ?? 0) > 0 ? () => applyCardFilters(c) : undefined
+                  }
+                  cardApplied={cardFocusActive(c.id)}
                   onSliceClick={(value, additive, explicitField) => {
                     const field = explicitField ?? c.dimensions[0];
                     if (!field) return;
@@ -1014,6 +1075,7 @@ export default function App({ session, onSignOut, onOpenAdmin }: AppProps = {}) 
 
       {state.showData && !viewMode && !gateId && (
         <DataModal
+          current={source}
           onClose={() => dispatch({ type: "ui", patch: { showData: false } })}
           onTemplate={(kind) => loadTemplate(kind)}
           onConnect={(src, template) => {
@@ -1156,6 +1218,8 @@ interface CardProps {
   onDropField: (name: string) => void;
   focus?: { field: string; values: string[] } | null;
   onSliceClick: (value: string, additive?: boolean, field?: string) => void;
+  onCardApply?: () => void;
+  cardApplied?: boolean;
   allRows?: Row[];
   onPatch: (patch: Partial<Chart>) => void;
   onMove: (dir: -1 | 1) => void;
@@ -1175,6 +1239,8 @@ const ChartCard = memo(function ChartCard({
   onDropField,
   focus,
   onSliceClick,
+  onCardApply,
+  cardApplied,
   onPatch,
   onMove,
   canMoveLeft,
@@ -1352,6 +1418,8 @@ const ChartCard = memo(function ChartCard({
           onSliceClick={onSliceClick}
           onPatch={onPatch}
           allRows={allRows}
+          onCardApply={onCardApply}
+          cardApplied={cardApplied}
         />
       </div>
       {!viewMode && (
@@ -1379,6 +1447,7 @@ const ChartCard = memo(function ChartCard({
     a.rows === b.rows &&
     a.focus?.values.join("\u0000") === b.focus?.values.join("\u0000") &&
     a.focus?.field === b.focus?.field &&
+    a.cardApplied === b.cardApplied &&
     a.selected === b.selected &&
     a.viewMode === b.viewMode &&
     a.canMoveLeft === b.canMoveLeft &&

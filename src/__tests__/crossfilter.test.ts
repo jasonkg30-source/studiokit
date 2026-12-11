@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { matchesFocus, rowsForChart, toggleFocus, type Focus } from "../crossfilter";
+import {
+  describeFilters,
+  matchesFocus,
+  rowsForChart,
+  rowsForChartWithBase,
+  toggleCardFocus,
+  toggleFocus,
+  type Focus,
+} from "../crossfilter";
+import { applyFilters } from "../filters";
 import type { Row } from "../types";
 
 const rows: Row[] = [
@@ -71,5 +80,61 @@ describe("cross-filter from a table", () => {
     const withBlank: Row[] = [{ Customer: "" }, { Customer: "Acme" }];
     const focuses: Focus[] = [{ field: "Customer", values: [""], from: bar.id }];
     expect(rowsForChart(withBlank, focuses, table)).toEqual([{ Customer: "" }]);
+  });
+});
+
+describe("card filter picked from a scorecard", () => {
+  const scorecard = {
+    id: "card-score",
+    filterMode: "own" as const,
+    filters: [{ field: "Region", values: ["West"] }],
+  };
+  const plainBar = { id: "chart-bar" };
+
+  it("narrows every other chart by the card's whole filter set", () => {
+    const focuses = toggleCardFocus([], scorecard);
+    expect(rowsForChart(rows, focuses, plainBar).map((r) => r.Customer)).toEqual(["Acme", "Bolt"]);
+  });
+
+  it("leaves the card that owns the filter alone", () => {
+    const focuses = toggleCardFocus([], scorecard);
+    expect(rowsForChart(rows, focuses, scorecard)).toHaveLength(rows.length);
+  });
+
+  it("is skipped by cards that carry their own filters", () => {
+    const focuses = toggleCardFocus([], scorecard);
+    const other = { id: "card-two", filterMode: "own" as const, filters: [{ field: "Customer", values: ["Acme"] }] };
+    expect(rowsForChartWithBase(rows, applyFilters(rows, []), focuses, other)).toHaveLength(2);
+  });
+
+  it("still applies ordinary picks to a card that carries its own filters", () => {
+    const focuses = [...toggleCardFocus([], scorecard), ...pick("Customer", "Acme", "chart-table")];
+    const other = { id: "card-two", filterMode: "own" as const, filters: [{ field: "Customer", values: ["Acme"] }] };
+    expect(rowsForChartWithBase(rows, applyFilters(rows, []), focuses, other)).toHaveLength(2);
+    expect(rowsForChartWithBase(rows, applyFilters(rows, []), focuses, other)[0].Region).toBe("West");
+  });
+
+  it("toggles off when the same card is clicked twice", () => {
+    const once = toggleCardFocus([], scorecard);
+    expect(toggleCardFocus(once, scorecard)).toHaveLength(0);
+  });
+
+  it("does nothing for a card whose filter set constrains nothing", () => {
+    expect(toggleCardFocus([], { id: "empty", filters: [] })).toHaveLength(0);
+  });
+
+  it("labels the pick so the focus chip can spell it out", () => {
+    const [focus] = toggleCardFocus([], scorecard);
+    expect(focus.label).toBe("Region: West");
+    expect(focus.field).toBe("card:card-score");
+  });
+
+  it("summarises ranges and blanks for the chip", () => {
+    expect(
+      describeFilters([
+        { field: "Amt", values: [], min: "10", max: "90", mode: "range" },
+        { field: "Status", values: ["Open", "Closed", "Hold"] },
+      ]),
+    ).toBe("Amt: 10 – 90 · Status: Open, Closed +1");
   });
 });

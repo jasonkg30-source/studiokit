@@ -12,6 +12,8 @@ export type Row = Record<string, string | number | null>;
 export interface DataSource {
   id: string;
   name: string;
+  /** File the board was imported from, verbatim (e.g. `orders-q4.xlsx`). */
+  fileName?: string;
   fields: Field[];
   rows: Row[];
   origin: DataSourceOrigin;

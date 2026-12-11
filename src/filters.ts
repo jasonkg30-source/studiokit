@@ -117,6 +117,69 @@ export function filterModeOf(f: Filter, field?: { name: string; type: FieldType 
 }
 
 /**
+ * One filter as a row predicate, or `null` when the filter constrains nothing.
+ *
+ * This is the single implementation of what a chip means: `applyFilters` runs it
+ * over the whole table, and cross-filters run it per row, so a card filter and a
+ * page chip can never disagree about a cell.
+ */
+export function filterPredicate(f: Filter): ((row: Row) => boolean) | null {
+  const hasRange = !isBlank(f.min) || !isBlank(f.max);
+  // An explicit mode is honoured even when the other side still holds values,
+  // so a switched chip can never filter on a control the user cannot see.
+  if (filterModeOf(f) === "range") {
+    const keepBlank = !!f.blank;
+    const isBlankCell = (raw: unknown) => String(raw ?? "").trim() === "";
+    if (!hasRange) {
+      // Only the blank switch is on: the chip means "rows with no value".
+      return keepBlank ? (r) => isBlankCell(r[f.field]) : null;
+    }
+    const scale = scaleOf(isBlank(f.min) ? f.max : f.min, isBlank(f.max) ? f.min : f.max);
+    if (scale >= 4) {
+      // Date-like bounds. Whole periods are compared, so a month cell is not
+      // thrown out just because the bound was picked on a calendar.
+      const lowParts = isBlank(f.min) ? null : partsOf(f.min);
+      const highParts = isBlank(f.max) ? null : partsOf(f.max);
+      const lo = lowParts ? firstDay(lowParts) : null;
+      const hi = highParts ? lastDay(highParts) : null;
+      const numLo = isBlank(f.min) ? null : toScale(f.min, scale);
+      const numHi = isBlank(f.max) ? null : toScale(f.max, scale);
+      return (r) => {
+        const raw = r[f.field];
+        if (isBlankCell(raw)) return keepBlank;
+        const parts = partsOf(raw);
+        if (!parts) {
+          // Amounts and codes that happen to look like years fall back to the
+          // numeric comparison they had before.
+          const n = toScale(raw, scale);
+          if (Number.isNaN(n)) return false;
+          if (numLo !== null && n < numLo) return false;
+          if (numHi !== null && n > numHi) return false;
+          return true;
+        }
+        if (lo !== null && lastDay(parts) < lo) return false;
+        if (hi !== null && firstDay(parts) > hi) return false;
+        return true;
+      };
+    }
+    const lo = isBlank(f.min) ? null : toScale(f.min, scale);
+    const hi = isBlank(f.max) ? null : toScale(f.max, scale);
+    return (r) => {
+      const raw = r[f.field];
+      if (isBlankCell(raw)) return keepBlank;
+      const n = toScale(raw, scale);
+      if (Number.isNaN(n)) return false;
+      if (lo !== null && n < lo) return false;
+      if (hi !== null && n > hi) return false;
+      return true;
+    };
+  }
+  if (!f.values?.length) return null;
+  const wanted = new Set(f.values.map(blankKey));
+  return (r) => wanted.has(normValue(r[f.field]));
+}
+
+/**
  * Applies value and numeric-range filters; `skip` lets the year-over-year pass
  * ignore the date fields.
  */
@@ -124,62 +187,8 @@ export function applyFilters(rows: Row[], filters: Filter[], skip?: (field: stri
   let out = rows;
   for (const f of filters) {
     if (skip?.(f.field)) continue;
-    const hasRange = !isBlank(f.min) || !isBlank(f.max);
-    // An explicit mode is honoured even when the other side still holds values,
-    // so a switched chip can never filter on a control the user cannot see.
-    if (filterModeOf(f) === "range") {
-      const keepBlank = !!f.blank;
-      const isBlankCell = (raw: unknown) => String(raw ?? "").trim() === "";
-      if (!hasRange) {
-        // Only the blank switch is on: the chip means "rows with no value".
-        if (keepBlank) out = out.filter((r) => isBlankCell(r[f.field]));
-        continue;
-      }
-      const scale = scaleOf(isBlank(f.min) ? f.max : f.min, isBlank(f.max) ? f.min : f.max);
-      if (scale >= 4) {
-        // Date-like bounds. Whole periods are compared, so a month cell is not
-        // thrown out just because the bound was picked on a calendar.
-        const lowParts = isBlank(f.min) ? null : partsOf(f.min);
-        const highParts = isBlank(f.max) ? null : partsOf(f.max);
-        const lo = lowParts ? firstDay(lowParts) : null;
-        const hi = highParts ? lastDay(highParts) : null;
-        const numLo = isBlank(f.min) ? null : toScale(f.min, scale);
-        const numHi = isBlank(f.max) ? null : toScale(f.max, scale);
-        out = out.filter((r) => {
-          const raw = r[f.field];
-          if (isBlankCell(raw)) return keepBlank;
-          const parts = partsOf(raw);
-          if (!parts) {
-            // Amounts and codes that happen to look like years fall back to the
-            // numeric comparison they used before.
-            const n = toScale(raw, scale);
-            if (Number.isNaN(n)) return false;
-            if (numLo !== null && n < numLo) return false;
-            if (numHi !== null && n > numHi) return false;
-            return true;
-          }
-          if (lo !== null && lastDay(parts) < lo) return false;
-          if (hi !== null && firstDay(parts) > hi) return false;
-          return true;
-        });
-        continue;
-      }
-      const lo = isBlank(f.min) ? null : toScale(f.min, scale);
-      const hi = isBlank(f.max) ? null : toScale(f.max, scale);
-      out = out.filter((r) => {
-        const raw = r[f.field];
-        if (isBlankCell(raw)) return keepBlank;
-        const n = toScale(raw, scale);
-        if (Number.isNaN(n)) return false;
-        if (lo !== null && n < lo) return false;
-        if (hi !== null && n > hi) return false;
-        return true;
-      });
-      continue;
-    }
-    if (!f.values?.length) continue;
-    const wanted = new Set(f.values.map(blankKey));
-    out = out.filter((r) => wanted.has(normValue(r[f.field])));
+    const keep = filterPredicate(f);
+    if (keep) out = out.filter(keep);
   }
   return out;
 }

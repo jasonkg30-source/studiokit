@@ -8,11 +8,13 @@ interface Props {
   onClose: () => void;
   onConnect: (source: DataSource, template: TemplateChoice) => string | null;
   onTemplate: (kind: "marketing" | "order") => void;
+  /** The data the board is currently reading, shown at the bottom of the dialog. */
+  current?: DataSource | null;
 }
 
 export type TemplateChoice = "auto" | "order" | "none" | `saved:${string}`;
 
-export default function DataModal({ onClose, onConnect, onTemplate }: Props) {
+export default function DataModal({ onClose, onConnect, onTemplate, current }: Props) {
   const [tab, setTab] = useState<"file" | "paste" | "sheets">("file");
   const [paste, setPaste] = useState("");
   const [url, setUrl] = useState("");
@@ -20,7 +22,7 @@ export default function DataModal({ onClose, onConnect, onTemplate }: Props) {
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [template, setTemplate] = useState<TemplateChoice>("auto");
-  const [book, setBook] = useState<{ spreadsheet: Spreadsheet; fileName: string } | null>(null);
+  const [book, setBook] = useState<{ spreadsheet: Spreadsheet; fileName: string; fullName: string } | null>(null);
   const saved = listTemplates();
 
   /** Applies the chosen template; keeps the modal open when it cannot be used. */
@@ -42,15 +44,15 @@ export default function DataModal({ onClose, onConnect, onTemplate }: Props) {
       if (/\.(xlsx|xlsm|xls)$/i.test(file.name)) {
         const spreadsheet = await parseWorkbook(file, base);
         if (spreadsheet.sheets.length > 1) {
-          setBook({ spreadsheet, fileName: base });
+          setBook({ spreadsheet, fileName: base, fullName: file.name });
         } else {
-          finish(spreadsheet.read(spreadsheet.sheets[0]));
+          finish({ ...spreadsheet.read(spreadsheet.sheets[0]), fileName: file.name });
         }
       } else {
         const text = await file.text();
         const source = parseCsv(text, base, "csv");
         if (!source.rows.length) throw new Error("No rows found in this file.");
-        finish(source);
+        finish({ ...source, fileName: file.name });
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not parse this file.");
@@ -62,7 +64,7 @@ export default function DataModal({ onClose, onConnect, onTemplate }: Props) {
   const importSheet = (sheetName: string) => {
     if (!book) return;
     try {
-      finish(book.spreadsheet.read(sheetName));
+      finish({ ...book.spreadsheet.read(sheetName), fileName: `${book.fullName} · ${sheetName}` });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not read that sheet.");
     }
@@ -92,7 +94,7 @@ export default function DataModal({ onClose, onConnect, onTemplate }: Props) {
       const text = await res.text();
       const source = parseCsv(text, "Google Sheet", "sheets");
       if (!source.rows.length) throw new Error("The sheet is empty or the first sheet has no data.");
-      finish(source);
+      finish({ ...source, fileName: "Google Sheet (first tab)" });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load that sheet (browser CORS/visibility limits).");
     } finally {
@@ -252,7 +254,19 @@ export default function DataModal({ onClose, onConnect, onTemplate }: Props) {
           </div>
         )}
 
-        <div className="modal-foot">
+        <div className="modal-foot data-foot">
+          <span className="data-current" title={current ? current.fileName ?? current.name : undefined}>
+            {current ? (
+              <>
+                Using <strong>{current.fileName ?? current.name}</strong>
+                <span className="data-current-meta">
+                  {current.rows.length.toLocaleString()} rows · {current.fields.length} columns
+                </span>
+              </>
+            ) : (
+              <span className="data-current-empty">No data loaded yet.</span>
+            )}
+          </span>
           <span>Excel: first row becomes the header; real date cells import as dates.</span>
         </div>
       </div>
