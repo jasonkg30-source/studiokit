@@ -2,6 +2,7 @@ import { Copy, Maximize2, Palette, Plus, Trash2, X } from "lucide-react";
 import type { Action } from "../store";
 import { PALETTE } from "../store";
 import type { Aggregation, Chart, ChartType, DataSource, Filter } from "../types";
+import { clampWidth } from "../gridWidth";
 import { FilterChips, type FilterField } from "./FilterChips";
 
 const TYPES: { type: ChartType; label: string }[] = [
@@ -290,10 +291,11 @@ export default function RightPanel({
             <input
               className="text-input"
               type="number"
-              min={2}
+              min={1}
               max={12}
+              step={0.5}
               value={chart.width}
-              onChange={(e) => update({ width: Math.max(2, Math.min(12, Number(e.target.value))) })}
+              onChange={(e) => update({ width: clampWidth(Number(e.target.value)) })}
             />
           </div>
           <div>

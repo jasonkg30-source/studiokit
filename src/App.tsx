@@ -24,6 +24,7 @@ import {
   Sun,
 } from "lucide-react";
 import ChartRenderer from "./components/ChartRenderer";
+import { clampWidth, halfStepsOf, spanOf } from "./gridWidth";
 import DataModal from "./components/DataModal";
 import { listTemplates, replaceTemplates } from "./templates";
 import LeftPanel from "./components/LeftPanel";
@@ -1300,7 +1301,7 @@ const ChartCard = memo(function ChartCard({
     window.addEventListener("pointerup", up);
   };
 
-  /** Drag the bottom-right grip: width snaps to grid columns, height to 10px. */
+  /** Drag the bottom-right grip: width snaps to half columns, height to 10px. */
   const startResize = (e: React.PointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -1311,7 +1312,9 @@ const ChartCard = memo(function ChartCard({
     const padL = parseFloat(cs.paddingLeft || "0") || 0;
     const padR = parseFloat(cs.paddingRight || "0") || 0;
     const inner = grid.clientWidth - padL - padR;
-    const colW = (inner - gap * 11) / 12;
+    // The canvas is laid out on 24 tracks so a card width can step by half a
+    // column; the stored width stays on the familiar 12-column scale.
+    const colW = (inner - gap * 23) / 24;
     const startX = e.clientX;
     const startY = e.clientY;
     const w0 = chart.width;
@@ -1319,8 +1322,8 @@ const ChartCard = memo(function ChartCard({
     let latest = { w: w0, h: h0 };
 
     const move = (ev: PointerEvent) => {
-      const dCols = Math.round((ev.clientX - startX) / (colW + gap));
-      const w = Math.min(12, Math.max(1, w0 + dCols));
+      const dHalf = halfStepsOf(ev.clientX - startX, colW + gap);
+      const w = clampWidth(w0 + dHalf * 0.5);
       const h = Math.min(1600, Math.max(120, Math.round((h0 + ev.clientY - startY) / 10) * 10));
       latest = { w, h };
       setDraft(latest);
@@ -1340,7 +1343,7 @@ const ChartCard = memo(function ChartCard({
       ref={card}
       data-chart-id={chart.id}
       className={`card ${selected ? "selected" : ""} ${over ? "drop" : ""} ${draft ? "resizing" : ""}`}
-      style={{ gridColumn: `span ${draft?.w ?? chart.width}`, height: draft?.h ?? chart.height }}
+      style={{ gridColumn: `span ${spanOf(draft?.w ?? chart.width)}`, height: draft?.h ?? chart.height }}
       onClick={onSelect}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes("application/x-chart-id")) {
